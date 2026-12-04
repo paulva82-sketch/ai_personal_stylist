@@ -1,83 +1,58 @@
 import gc
 import io
 import os
-import gradio as gr
+import streamlit as st
 from google import genai
 from google.genai import types
 from PIL import Image, ImageOps
 
-# Deep modern dark theme CSS
-CUSTOM_CSS = """
-body {
-    background-color: #0b0f19 !important;
-}
-.gradio-container {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    background: #0b0f19 !important;
-}
-/* Title and Header */
-.app-header {
-    text-align: center;
-    padding: 2.5rem 1rem 1.5rem 1rem;
-}
-.app-header h1 {
-    font-size: 2.5rem !important;
-    font-weight: 800 !important;
-    background: linear-gradient(135deg, #a78bfa, #8b5cf6, #3b82f6) !important;
-    -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    letter-spacing: -0.05em !important;
-    margin-bottom: 0.5rem !important;
-}
-.app-header p {
-    color: #94a3b8 !important;
-    font-size: 1.1rem !important;
-}
-/* Premium Cards & Inputs */
-.block {
-    background: rgba(30, 41, 59, 0.45) !important;
-    border: 1px solid rgba(148, 163, 184, 0.12) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    transition: transform 0.2s, border-color 0.2s !important;
-}
-.block:hover {
-    border-color: rgba(139, 92, 246, 0.3) !important;
-}
-/* Input overrides */
-input[type="text"], textarea, .secondary, select {
-    background: rgba(15, 23, 42, 0.6) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 10px !important;
-    color: #f1f5f9 !important;
-}
-input:focus, textarea:focus, select:focus {
-    border-color: #8b5cf6 !important;
-    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2) !important;
-}
-/* Premium Submit Button */
-.primary-btn {
-    background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%) !important;
-    border: none !important;
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    border-radius: 12px !important;
-    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3) !important;
-    transition: all 0.3s ease !important;
-    cursor: pointer !important;
-}
-.primary-btn:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45), 0 0 10px rgba(59, 130, 246, 0.3) !important;
-}
-/* Custom badges & Highlights inside Markdown */
-.styling-box {
-    padding: 1.25rem;
-    border-radius: 12px;
-}
-"""
+# Custom Page Configuration & Style Injection
+st.set_page_config(
+    page_title="AI Personal Stylist & Deal Finder",
+    page_icon="👔",
+    layout="wide",
+)
+
+# Elegant custom styling injections for darker, polished appearance
+st.markdown(
+    """
+    <style>
+    /* Premium background, glassmorphism, and accent colors */
+    .stApp {
+        background-color: #0b0f19;
+        color: #f1f5f9;
+    }
+    h1 {
+        background: linear-gradient(135deg, #a78bfa, #8b5cf6, #3b82f6) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.04em !important;
+    }
+    .stButton>button {
+        background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%) !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-radius: 12px !important;
+        padding: 0.6rem 2rem !important;
+        font-weight: 700 !important;
+        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3) !important;
+        width: 100% !important;
+    }
+    .stButton>button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45), 0 0 10px rgba(59, 130, 246, 0.3) !important;
+    }
+    div[data-testid="stBlock"] {
+        background: rgba(30, 41, 59, 0.45) !important;
+        border: 1px solid rgba(148, 163, 184, 0.12) !important;
+        border-radius: 16px !important;
+        padding: 1.5rem !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 SYSTEM_INSTRUCTION = """You are an expert AI Personal Stylist, shopping assistant, and personal shopper.
 When given an outfit photo, garment photo, or styling question:
@@ -91,7 +66,7 @@ def get_client() -> genai.Client:
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise ValueError(
-            "GEMINI_API_KEY is not set. Add it in your Render Environment Variables."
+            "GEMINI_API_KEY is not set. Go to Settings on Streamlit to add your GEMINI_API_KEY."
         )
     return genai.Client(
         api_key=api_key,
@@ -141,175 +116,157 @@ def extract_grounding_links(response) -> str:
     return ""
 
 
-def style_consultation(
-    image_path: str, occasion: str, budget: str, find_sales: bool, notes: str
-):
-    if not image_path and not (notes and notes.strip()):
-        return "Please upload an outfit/garment photo or describe what you're styling."
+# Streamlit Layout UI
+st.write(
+    """
+    <div class="app-header">
+        <h1>👔 AI Personal Stylist & Deal Finder</h1>
+        <p>Upload any size outfit or garment photo—or describe what's in your closet—for tailored feedback and live sale matches.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
-    try:
-        client = get_client()
-    except ValueError as exc:
-        return f"⚠️ Configuration error: {exc}"
+col1, col2 = st.columns([1, 1], gap="large")
 
-    prompt_parts = [
-        f"Occasion: {occasion or 'Everyday casual'}",
-        f"Budget preference: {budget or 'Flexible'}",
-    ]
-    if notes and notes.strip():
-        prompt_parts.append(f"User notes & goals: {notes.strip()}")
-    else:
-        prompt_parts.append(
-            "Please evaluate this outfit and suggest elevated styling options."
-        )
-
-    if find_sales:
-        prompt_parts.append(
-            "SHOPPING REQUEST: Search Google for the exact or highly similar garments you suggest above. "
-            "You MUST seek actual specific items on sale from retail stores (e.g. Nordstrom, J.Crew, Macy's, "
-            "Uniqlo, Target, Zara, etc.) to purchase, prioritizing actual direct product pages. "
-            "Provide the retailer, exact name of the garment, and its sale price in your text."
-        )
-
-    contents = ["\n".join(prompt_parts)]
-    if image_path:
-        try:
-            with Image.open(image_path) as img:
-                img = ImageOps.exif_transpose(img).convert("RGB")
-                img.thumbnail((640, 640))
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=75)
-                image_bytes = buf.getvalue()
-            contents.append(
-                types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg")
-            )
-        finally:
-            try:
-                os.remove(image_path)
-            except OSError:
-                pass
-            gc.collect()
-
-    tools = [types.Tool(google_search=types.GoogleSearch())] if find_sales else None
-
-    fallback_warning = ""
-    try:
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                temperature=0.7,
-                tools=tools,
-            ),
-        )
-    except Exception as exc:
-        if find_sales and ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)):
-            fallback_warning = (
-                "⚠️ **Live Shopping Error:** Scan search is temporarily unavailable (Exceeded search rate limit on the free Gemini tier).\n"
-                "To resolve this, uncheck 'Scan the web for matching items' to avoid search rate limits, or try again later. "
-                "Retrieving standard styling advice instead:\n\n"
-            )
-            try:
-                response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_INSTRUCTION,
-                        temperature=0.7,
-                        tools=None,
-                    ),
-                )
-            except Exception as retry_exc:
-                return f"⚠️ Error generating fallback styling advice: {retry_exc}"
-        else:
-            return f"⚠️ Error generating styling advice: {exc}"
-    finally:
-        gc.collect()
-
-    try:
-        text = response.text or "No styling feedback was returned. Please try again."
-        links_md = extract_grounding_links(response) if (find_sales and not fallback_warning) else ""
-        return f"<div class='styling-box'>{fallback_warning}{text}{links_md}</div>"
-    except Exception as exc:
-        return f"⚠️ Error rendering feedback: {exc}"
-
-
-# Construct UI using custom modern dark Cyber theme
-with gr.Blocks(title="AI Personal Stylist & Deal Finder", css=CUSTOM_CSS, theme=gr.themes.Default()) as demo:
+with col1:
+    st.subheader("Your Input & Photo")
+    uploaded_file = st.file_uploader(
+        "Upload Outfit or Garment Photo", 
+        type=["jpg", "jpeg", "png", "webp", "heic"]
+    )
     
-    with gr.Div(elem_classes=["app-header"]):
-        gr.Markdown(
-            """
-            # 👔 AI Personal Stylist & Deal Finder
-            Upload a photo of an outfit or single garment—or describe what's in your closet—for tailored outfit feedback and live sale matches.
-            """
-        )
-
-    with gr.Row():
-        with gr.Column(scale=1):
-            image_input = gr.Image(
-                label="Upload Outfit or Garment Photo (Optional)",
-                type="filepath",
-            )
-            occasion_input = gr.Dropdown(
-                choices=[
-                    "Everyday Casual",
-                    "Smart Casual / Date Night",
-                    "Business / Office",
-                    "Formal / Wedding Guest",
-                    "Travel / Weekend Trip",
-                ],
-                value="Smart Casual / Date Night",
-                label="Occasion",
-            )
-            budget_input = gr.Radio(
-                choices=[
-                    "Use What I Own",
-                    "Budget-Friendly",
-                    "Mid-Range",
-                    "Investment Pieces",
-                ],
-                value="Budget-Friendly",
-                label="Shopping / Wardrobe Preference",
-            )
-            find_sales_input = gr.Checkbox(
-                label="🏷️ Scan the web for matching items on sale",
-                value=True,
-            )
-            notes_input = gr.Textbox(
-                label="Style Notes, Size, Weather, or Questions",
-                placeholder="e.g., Looking for a tan chore jacket or clean sneakers on sale to match these pants",
-                lines=3,
-            )
-            submit_btn = gr.Button("Get Styling Advice & Deals", variant="primary", elem_classes=["primary-btn"])
-
-        with gr.Column(scale=1):
-            output_box = gr.HTML(
-                label="Stylist Recommendations & Deals",
-                value="<div class='styling-box' style='color:#94a3b8; font-style:italic;'>Your personalized outfit breakdown, sale picks, and purchase links will appear here.</div>",
-            )
-
-    submit_btn.click(
-        fn=style_consultation,
-        inputs=[
-            image_input,
-            occasion_input,
-            budget_input,
-            find_sales_input,
-            notes_input,
+    occasion = st.selectbox(
+        "Occasion",
+        [
+            "Everyday Casual",
+            "Smart Casual / Date Night",
+            "Business / Office",
+            "Formal / Wedding Guest",
+            "Travel / Weekend Trip",
         ],
-        outputs=output_box,
-        queue=False,
-    )
-
-
-if __name__ == "__main__":
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=int(os.environ.get("PORT", 7860)),
-        ssr_mode=False,
-        max_threads=2,
-        max_file_size="50mb",
+        index=1,
     )
     
+    budget = st.radio(
+        "Shopping / Wardrobe Preference",
+        ["Use What I Own", "Budget-Friendly", "Mid-Range", "Investment Pieces"],
+        index=1,
+    )
+    
+    find_sales = st.checkbox(
+        "🏷️ Scan the web for matching items on sale", 
+        value=True
+    )
+    
+    notes = st.text_area(
+        "Style Notes, Size, Weather, or Questions",
+        placeholder="e.g., Looking for a tan chore jacket or clean sneakers on sale to match...",
+        height=100,
+    )
+    
+    submit_btn = st.button("Get Styling Advice & Deals")
+
+with col2:
+    st.subheader("Stylist Recommendations & Deals")
+    
+    if submit_btn:
+        if not uploaded_file and not (notes and notes.strip()):
+            st.warning("Please upload an outfit/garment photo or describe what you're styling.")
+        else:
+            with st.spinner("🔄 Deeply analyzing your style & checking live sales..."):
+                try:
+                    client = get_client()
+                except ValueError as exc:
+                    st.error(str(exc))
+                    st.stop()
+                    
+                prompt_parts = [
+                    f"Occasion: {occasion}",
+                    f"Budget preference: {budget}",
+                ]
+                if notes and notes.strip():
+                    prompt_parts.append(f"User notes & goals: {notes.strip()}")
+                else:
+                    prompt_parts.append(
+                        "Please evaluate this outfit and suggest elevated styling options."
+                    )
+
+                if find_sales:
+                    prompt_parts.append(
+                        "SHOPPING REQUEST: Search Google for the exact or highly similar garments you suggest above. "
+                        "You MUST seek actual specific items on sale from retail stores (e.g. Nordstrom, J.Crew, Macy's, "
+                        "Uniqlo, Target, Zara, etc.) to purchase, prioritizing actual direct product pages. "
+                        "Provide the retailer, exact name of the garment, and its sale price in your text."
+                    )
+
+                contents = ["\n".join(prompt_parts)]
+                
+                # Load and process massive uploads directly on client side via PIL
+                if uploaded_file:
+                    try:
+                        img_data = uploaded_file.read()
+                        img = Image.open(io.BytesIO(img_data))
+                        img = ImageOps.exif_transpose(img).convert("RGB")
+                        img.thumbnail((640, 640))
+                        
+                        buf = io.BytesIO()
+                        img.save(buf, format="JPEG", quality=75)
+                        image_bytes = buf.getvalue()
+                        
+                        contents.append(
+                            types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg")
+                        )
+                    except Exception as img_err:
+                        st.error(f"Failed to process image: {img_err}")
+                    finally:
+                        gc.collect()
+
+                tools = [types.Tool(google_search=types.GoogleSearch())] if find_sales else None
+                
+                fallback_warning = ""
+                try:
+                    response = client.models.generate_content(
+                        model="gemini-3.5-flash-lite",
+                        contents=contents,
+                        config=types.GenerateContentConfig(
+                            system_instruction=SYSTEM_INSTRUCTION,
+                            temperature=0.7,
+                            tools=tools,
+                        ),
+                    )
+                except Exception as exc:
+                    if find_sales and ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)):
+                        fallback_warning = (
+                            "⚠️ **Live Shopping Error:** Scan search is temporarily unavailable (Exceeded search rate limit on the free Gemini tier).\n"
+                            "To resolve this, uncheck 'Scan the web' to avoid search rate limits, or try again later. "
+                            "Retrieving standard styling advice instead:\n\n"
+                        )
+                        try:
+                            response = client.models.generate_content(
+                                model="gemini-3.5-flash-lite",
+                                contents=contents,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=SYSTEM_INSTRUCTION,
+                                    temperature=0.7,
+                                    tools=None,
+                                ),
+                            )
+                        except Exception as retry_exc:
+                            st.error(f"Fallback advice failure: {retry_exc}")
+                            st.stop()
+                    else:
+                        st.error(f"API Error: {exc}")
+                        st.stop()
+                finally:
+                    gc.collect()
+
+                text = response.text or "No styling feedback was returned. Please try again."
+                links_md = extract_grounding_links(response) if (find_sales and not fallback_warning) else ""
+                
+                st.markdown(
+                    f"<div class='styling-box'>{fallback_warning}{text}{links_md}</div>",
+                    unsafe_allow_html=True,
+                )
+    else:
+        st.write("*Your personalized outfit breakdown, sale picks, and purchase links will appear here.*")
