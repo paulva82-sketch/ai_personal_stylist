@@ -146,5 +146,6 @@ with gr.Blocks(theme=gr.themes.Soft(), title="AI Personal Stylist") as demo:
     gen_btn.click(fn=generate_styled_outfits, inputs=[dna_output, occ_input, bud_input, notes_input], outputs=outfits_html)
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+    
   
