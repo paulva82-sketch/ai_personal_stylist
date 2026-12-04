@@ -310,6 +310,6 @@ if __name__ == "__main__":
         server_port=int(os.environ.get("PORT", 7860)),
         ssr_mode=False,
         max_threads=2,
-        max_file_size="5mb",
+        max_file_size="50mb",
     )
     
