@@ -1,8 +1,9 @@
 import os
+import gc
 import gradio as gr
 from google import genai
 from google.genai import types
-from PIL import Image
+from PIL import Image, ImageOps
 
 SYSTEM_INSTRUCTION = """You are an expert AI Personal Stylist and wardrobe consultant.
 When given an outfit photo, garment photo, or styling question:
@@ -20,8 +21,8 @@ def get_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
-def style_consultation(image, occasion: str, budget: str, notes: str):
-    if image is None and not (notes and notes.strip()):
+def style_consultation(image_path: str, occasion: str, budget: str, notes: str):
+    if not image_path and not (notes and notes.strip()):
         return "Please upload an outfit/garment photo or describe what you're styling."
 
     try:
@@ -41,10 +42,11 @@ def style_consultation(image, occasion: str, budget: str, notes: str):
         )
 
     contents = ["\n".join(prompt_parts)]
-    if image is not None:
-        pil_img = Image.fromarray(image) if not isinstance(image, Image.Image) else image
-        pil_img.thumbnail((1024, 1024))
-        contents.append(pil_img)
+    if image_path:
+        with Image.open(image_path) as img:
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            img.thumbnail((800, 800))
+            contents.append(img.copy())
 
     try:
         response = client.models.generate_content(
@@ -58,6 +60,8 @@ def style_consultation(image, occasion: str, budget: str, notes: str):
         return response.text or "No styling feedback was returned. Please try again."
     except Exception as exc:
         return f"⚠️ Error generating styling advice: {exc}"
+    finally:
+        gc.collect()
 
 
 with gr.Blocks(title="AI Personal Stylist") as demo:
@@ -72,7 +76,7 @@ with gr.Blocks(title="AI Personal Stylist") as demo:
         with gr.Column(scale=1):
             image_input = gr.Image(
                 label="Upload Outfit or Garment Photo (Optional)",
-                type="pil",
+                type="filepath",
             )
             occasion_input = gr.Dropdown(
                 choices=[
