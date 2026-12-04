@@ -54,5 +54,64 @@ def style_consultation(image, occasion: str, budget: str, notes: str):
                 temperature=0.7,
             ),
         )
-        return response.text or "No
+        return response.text or "No styling feedback was returned. Please try again."
+    except Exception as exc:
+        return f"⚠️ Error generating styling advice: {exc}"
 
+
+with gr.Blocks(title="AI Personal Stylist") as demo:
+    gr.Markdown(
+        """
+        # 👔 AI Personal Stylist
+        Upload a photo of an outfit or single garment—or describe what's in your closet—for tailored outfit feedback and styling ideas.
+        """
+    )
+
+    with gr.Row():
+        with gr.Column(scale=1):
+            image_input = gr.Image(
+                label="Upload Outfit or Garment Photo (Optional)",
+                type="pil",
+            )
+            occasion_input = gr.Dropdown(
+                choices=[
+                    "Everyday Casual",
+                    "Smart Casual / Date Night",
+                    "Business / Office",
+                    "Formal / Wedding Guest",
+                    "Travel / Weekend Trip",
+                ],
+                value="Smart Casual / Date Night",
+                label="Occasion",
+            )
+            budget_input = gr.Radio(
+                choices=["Use What I Own", "Budget-Friendly", "Mid-Range", "Investment Pieces"],
+                value="Use What I Own",
+                label="Shopping / Wardrobe Preference",
+            )
+            notes_input = gr.Textbox(
+                label="Style Notes, Weather, or Questions",
+                placeholder="e.g., Going to dinner in cool evening weather—what jacket and shoes work best?",
+                lines=3,
+            )
+            submit_btn = gr.Button("Get Styling Advice", variant="primary")
+
+        with gr.Column(scale=1):
+            output_box = gr.Markdown(
+                label="Stylist Recommendations",
+                value="*Your personalized outfit breakdown and styling suggestions will appear here.*",
+            )
+
+    submit_btn.click(
+        fn=style_consultation,
+        inputs=[image_input, occasion_input, budget_input, notes_input],
+        outputs=output_box,
+    )
+
+
+if __name__ == "__main__":
+    demo.launch(
+        theme=gr.themes.Soft(),
+        server_name="0.0.0.0",
+        server_port=int(os.environ.get("PORT", 7860)),
+    )
