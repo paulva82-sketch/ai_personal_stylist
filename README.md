@@ -1,17 +1,33 @@
-# AI Personal Stylist
+# 👔 AI Personal Stylist
 
-A multimodal AI personal styling web application built with **Google Gemini (`gemini-3.5-flash-lite`)**, **Python**, and **Gradio**. It analyzes reference outfit photos to extract structured clothing attributes, synthesizes a personalized **Style DNA** profile, and generates budget- and occasion-constrained outfit recommendations with direct Google Shopping links.
+A multimodal AI wardrobe consultant and personal styling web application powered by **Google Gemini (`gemini-3.5-flash-lite`)**, **Python**, and **Gradio**. Users can upload an outfit or single garment photo—or describe items in their closet—to receive tailored feedback on fit, color harmony, proportions, and occasion-appropriate styling.
 
-## Architecture & Key Patterns
+🔗 **Live Demo:** [https://ai-personal-stylist-8zy1.onrender.com](https://ai-personal-stylist-8zy1.onrender.com)  
+*(Note: Hosted on Render's free tier; initial cold-start requests may take ~50 seconds to wake the container.)*
 
-1. **Multimodal Ingestion & Structured Extraction:** Processes multiple user-uploaded wardrobe photos and enforces strict JSON output schemas (`TypedDict`) to extract garments, color palettes, fit styles, and overall aesthetics.
-2. **Context Synthesis (Memory Compression):** Aggregates individual outfit JSON records into a unified, editable 4-bullet **Style DNA** persona summary.
-3. **Agentic Chaining & Retail Search Rendering:** Feeds the synthesized Style DNA alongside dynamic occasion, budget, and material constraints into a second generative pass, rendering interactive HTML outfit cards with URL-encoded Google Shopping search queries.
+---
 
-## Project Structure
+## ✨ Key Features
+
+* **Multimodal Outfit Analysis:** Evaluates uploaded clothing photos alongside text context (occasion, weather, wardrobe/budget goals) using `gemini-3.5-flash-lite`.
+* **Actionable Styling Breakdowns:** Delivers structured feedback covering color contrast, layering, footwear pairings, accessories, and tailoring adjustments.
+* **Memory-Safe Vision Pipeline:** Engineered to run reliably within a **512MB RAM** cloud container without Out-of-Memory (OOM) crashes when processing high-resolution mobile camera photos.
+
+---
+
+## 🏗️ Architecture & Engineering Highlights
 
 ```text
-ai_personal_stylist/
-├── app.py              # Full Gradio web app (vision analysis + outfit generation)
-├── requirements.txt    # Python dependencies
-└── README.md           # Project documentation
+[Mobile / Desktop Browser]
+        │  (Image Upload + Occasion / Budget / Notes)
+        ▼
+[Gradio Web UI (queue=False, ssr_mode=False)]
+        │  (Filepath-based handoff — avoids loading raw arrays in RAM)
+        ▼
+[Pillow Image Pipeline]
+        │  (EXIF auto-orientation → 640×640 thumbnail → JPEG bytes → temp file cleanup + gc.collect())
+        ▼
+[Google GenAI SDK (`google-genai`)]
+        │  (25s HTTP timeout, system instructions, temperature=0.7)
+        ▼
+[Gemini 3.5 Flash-Lite API] ──▶ Structured Markdown Styling Advice
