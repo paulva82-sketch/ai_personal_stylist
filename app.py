@@ -43,6 +43,7 @@ def style_consultation(image, occasion: str, budget: str, notes: str):
     contents = ["\n".join(prompt_parts)]
     if image is not None:
         pil_img = Image.fromarray(image) if not isinstance(image, Image.Image) else image
+        pil_img.thumbnail((1024, 1024))
         contents.append(pil_img)
 
     try:
@@ -115,3 +116,4 @@ if __name__ == "__main__":
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", 7860)),
     )
+    
