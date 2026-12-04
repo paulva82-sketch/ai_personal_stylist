@@ -113,7 +113,7 @@ def generate_styled_outfits(style_dna: str, occasion: str, max_budget: int, note
     return "".join(cards)
 
 
-with gr.Blocks(theme=gr.themes.Soft(), title="AI Personal Stylist") as demo:
+with gr.Blocks(title="AI Personal Stylist") as demo:
     gr.Markdown("# AI Personal Stylist")
     gr.Markdown("Upload outfit photos to extract your **Style DNA**, then generate budget-aware, shoppable recommendations.")
 
@@ -147,7 +147,13 @@ with gr.Blocks(theme=gr.themes.Soft(), title="AI Personal Stylist") as demo:
 
 if __name__ == "__main__":
     if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+    demo.launch(if __name__ == "__main__":
+    demo.launch(
+        theme=gr.themes.Soft(),
+        server_name="0.0.0.0",
+        server_port=int(os.environ.get("PORT", 7860)),
+    )
+))
 (server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
     
   
