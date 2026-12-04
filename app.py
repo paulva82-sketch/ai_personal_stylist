@@ -99,6 +99,8 @@ def style_consultation(
 
     tools = [types.Tool(google_search=types.GoogleSearch())] if find_sales else None
 
+    # Try live grounding with fallback
+    fallback_warning = ""
     try:
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
@@ -109,13 +111,38 @@ def style_consultation(
                 tools=tools,
             ),
         )
-        text = response.text or "No styling feedback was returned. Please try again."
-        links_md = extract_grounding_links(response) if find_sales else ""
-        return text + links_md
     except Exception as exc:
-        return f"⚠️ Error generating styling advice: {exc}"
+        # Check if rate limit was exceeded
+        if find_sales and ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)):
+            fallback_warning = (
+                "⚠️ **Live Shopping Error:** Scan search is temporarily unavailable (Exceeded search rate limit on the free Gemini tier).\n"
+                "To resolve this, uncheck 'Scan the web for matching items' to avoid search rate limits, or try again later. "
+                "Retrieving standard styling advice instead:\n\n"
+            )
+            # Re-try without search grounding to prevent UI lockup
+            try:
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_INSTRUCTION,
+                        temperature=0.7,
+                        tools=None,
+                    ),
+                )
+            except Exception as retry_exc:
+                return f"⚠️ Error generating fallback styling advice: {retry_exc}"
+        else:
+            return f"⚠️ Error generating styling advice: {exc}"
     finally:
         gc.collect()
+
+    try:
+        text = response.text or "No styling feedback was returned. Please try again."
+        links_md = extract_grounding_links(response) if (find_sales and not fallback_warning) else ""
+        return fallback_warning + text + links_md
+    except Exception as exc:
+        return f"⚠️ Error rendering feedback: {exc}"
 
 
 with gr.Blocks(title="AI Personal Stylist", analytics_enabled=False) as demo:
@@ -193,7 +220,4 @@ if __name__ == "__main__":
         max_threads=2,
         max_file_size="5mb",
     )
-
-
-
-
+    
